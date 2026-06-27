@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  doctor
+  receptionist
+  patient
+}
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum AppointmentStatus {
+  scheduled
+  completed
+  cancelled
+}
+
+model User {
+  id             Int           @id @default(autoincrement())
+  name           String
+  email          String        @unique
+  password       String
+  role           Role          @default(patient)
+  patientRefId   Int?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  createdPatients Patient[]    @relation("PatientCreatedBy")
+  doctorAppointments Appointment[] @relation("AppointmentDoctor")
+  doctorRecords  MedicalRecord[] @relation("MedicalRecordDoctor")
+}
+
+model Patient {
+  id             Int           @id @default(autoincrement())
+  fullName       String
+  age            Int
+  gender         Gender
+  contact        String
+  address        String
+  medicalHistory String        @default("")
+  conditions     String
+  createdById    Int?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  createdBy      User?         @relation("PatientCreatedBy", fields: [createdById], references: [id])
+  appointments   Appointment[]
+  records        MedicalRecord[]
+}
+
+model Appointment {
+  id           Int               @id @default(autoincrement())
+  patientId    Int
+  doctorId     Int
+  scheduledAt  DateTime
+  reason       String            @default("")
+  status       AppointmentStatus @default(scheduled)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  patient      Patient           @relation(fields: [patientId], references: [id])
+  doctor       User              @relation("AppointmentDoctor", fields: [doctorId], references: [id])
+}
+
+model MedicalRecord {
+  id           Int       @id @default(autoincrement())
+  patientId    Int
+  doctorId     Int
+  diagnosis    String
+  prescription String    @default("")
+  notes        String    @default("")
+  labReportPath String   @default("")
+  visitDate    DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  patient      Patient   @relation(fields: [patientId], references: [id])
+  doctor       User      @relation("MedicalRecordDoctor", fields: [doctorId], references: [id])
+}
+
